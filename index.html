@@ -323,22 +323,24 @@ body.quick .prize-board { display: none; }
   align-content: center;
 }
 .bulk-list li {
-  display: grid; grid-template-columns: auto 1fr auto; gap: .45em; align-items: center;
-  background: #fff; color: var(--ink); border-radius: .5em; padding: .35em .5em;
+  display: grid; grid-template-columns: auto 1fr; gap: .35em; align-items: center;
+  background: #fff; color: var(--ink); border-radius: .4em; padding: .25em .45em .25em .3em;
   font-size: var(--bf);
   border-left: .35em solid var(--pink); box-shadow: 0 4px 0 rgba(0, 0, 0, .3);
 }
 .bulk-list li:nth-child(4n+2) { border-left-color: var(--cyan); }
 .bulk-list li:nth-child(4n+3) { border-left-color: var(--orange); }
 .bulk-list li:nth-child(4n+4) { border-left-color: var(--green); }
-.bulk-list .num { font-family: 'Bungee', sans-serif; font-size: 1.05em; color: var(--red); }
+.bulk-list .num { font-family: 'Bungee', sans-serif; font-size: .8em; color: var(--red); }
 .bulk-list .who { min-width: 0; }
-.bulk-list .who b { display: block; font-size: 1em; line-height: 1.1; overflow-wrap: anywhere; }
+/* team + Redraw share one small line under the name, so the name gets the full width */
+.bulk-list .meta { display: flex; align-items: center; justify-content: space-between; gap: .5em; min-width: 0; }
+.bulk-list .who b { display: block; font-size: 1em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bulk-list .who small { display: block; font-family: system-ui, sans-serif; font-size: max(11px, .45em); color: #6b5ca5; }
 .bulk-list .who small i { font-style: normal; color: var(--red); }
 .bulk-list .redraw {
-  font-family: system-ui, sans-serif; font-size: max(11px, .38em); font-weight: 700; cursor: pointer;
-  background: #fff7ed; color: #9a3412; border: 2px solid #fdba74; border-radius: 10px; padding: .3em .6em;
+  font-family: system-ui, sans-serif; font-size: max(11px, min(.3em, 1.5vmin)); font-weight: 700; cursor: pointer;
+  flex: none; background: #fff7ed; color: #9a3412; border: 2px solid #fdba74; border-radius: 10px; padding: .15em .6em;
 }
 .bulk-list .redraw:hover { background: var(--orange); color: #fff; }
 /* each winner flashes in one after another */
@@ -354,8 +356,8 @@ body.quick .prize-board { display: none; }
 .bulk-hint { font-family: system-ui, sans-serif; font-size: max(11px, calc(var(--ws) * 1.4vmin)); color: #e9d5ff; margin-top: .6vmin; }
 
 /* Text size buttons on the winner screens */
-.size-ctl { position: fixed; top: 12px; right: 12px; z-index: 5; display: flex; gap: 6px; }
-.size-ctl .small-btn { font-size: 15px; padding: 6px 12px; }
+.size-ctl { position: fixed; top: 1.2vmin; right: 1.2vmin; z-index: 5; display: flex; gap: .6vmin; }
+.size-ctl .small-btn { font-size: max(14px, 2vmin); padding: .35em .75em; }
 .tag.forfeited { background: #ffedd5; color: #9a3412; }
 
 /* Quick Pick mode: same group → name spin, no prize */
@@ -442,7 +444,7 @@ body.quick .prize-tag { display: none; }
 
 /* ---------- Hidden control panels: wheels take the whole stage ---------- */
 .panel-dock { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; gap: 8px; }
-.panel-dock .small-btn { font-size: 15px; padding: 9px 14px; box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
+.panel-dock .small-btn { font-size: max(14px, 1.8vmin); padding: .55em .9em; box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
 body.panels-hidden .center-col { display: none; }
 body.panels-hidden .stage { grid-template-columns: 1fr 1fr; max-width: none; }
 body.panels-hidden.direct .stage { grid-template-columns: 1fr; }
@@ -1547,9 +1549,10 @@ body.family.party .bulb { animation-duration: .4s; }
     $('#bulkList').innerHTML = r.results.map((w, i) => `
       <li class="${w.fresh ? 'fresh' : animate ? 'reveal' : ''}" style="animation-delay:${animate && !w.fresh ? Math.round(i * step) : 0}ms">
         <span class="num">${i + 1}</span>
-        <span class="who"><b>${esc(w.name)}</b><small>${esc(w.group)}${w.replaces ? ` · <i>replaces ${esc(w.replaces)}</i>` : ''}</small></span>
-        <button class="redraw" data-redraw="${i}" title="Winner absent: forfeit and draw a replacement">↻ Redraw</button>
+        <span class="who"><b>${esc(w.name)}</b><span class="meta"><small>${esc(w.group)}${w.replaces ? ` · <i>replaces ${esc(w.replaces)}</i>` : ''}</small><button class="redraw" data-redraw="${i}" title="Winner absent: forfeit and draw a replacement">↻ Redraw</button></span></span>
       </li>`).join('');
+    // names are measured, so measure again once the display font has loaded
+    document.fonts?.ready.then(fitBulk);
     if (animate) r.results.forEach((w, i) => setTimeout(() => tone(880 + (i % 5) * 110, 0.12, 'triangle', 0.09), i * step + 300));
     r.results.forEach((w) => { delete w.fresh; });
     fitBulk();
@@ -1567,25 +1570,29 @@ body.family.party .bulb { animation-duration: .4s; }
     const list = $('#bulkList');
     if ($('#bulkModal').hidden || !list.children.length) return;
     const n = list.children.length;
-    const W = list.clientWidth - 12, H = list.clientHeight - 12, gap = 10;
-    // try 1–6 columns and keep the one that allows the biggest names
+    const names = [...list.querySelectorAll('.who b')];
+    // measure the real names: does everything fit at this size?
+    const fits = (size) => {
+      list.style.setProperty('--bf', `${size}px`);
+      if (list.scrollHeight > list.clientHeight + 1) return false;
+      return names.every((b) => b.scrollWidth <= b.clientWidth + 1);
+    };
+    // try 1–6 columns; for each, find the biggest size that fits; keep the best
+    const cap = innerHeight * 0.16; // a name never taller than ~1/6 of the screen
     let best = { cols: 1, size: 12 };
     for (let cols = 1; cols <= Math.min(n, 6); cols++) {
-      const rows = Math.ceil(n / cols);
-      const cellW = (W - (cols - 1) * gap) / cols, cellH = (H - (rows - 1) * gap) / rows;
-      const size = Math.min(cellH / 2.9, cellW / 13);
-      if (size > best.size) best = { cols, size };
+      list.style.setProperty('--cols', cols);
+      let lo = 12, hi = cap;
+      if (!fits(lo)) continue;
+      for (let k = 0; k < 14; k++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) lo = mid; else hi = mid;
+      }
+      if (lo > best.size) best = { cols, size: lo };
     }
-    let size = Math.min(best.size, 110);
     list.style.setProperty('--cols', best.cols);
-    list.style.setProperty('--bf', `${size}px`);
-    // long names may wrap: shrink until everyone fits on screen
-    for (let g = 0; g < 40 && list.scrollHeight > list.clientHeight + 2 && size > 12; g++) {
-      size *= 0.93;
-      list.style.setProperty('--bf', `${size}px`);
-    }
     // then apply the A− / A+ setting (bigger may scroll; that's the host's choice)
-    list.style.setProperty('--bf', `${Math.max(11, size * state.winScale)}px`);
+    list.style.setProperty('--bf', `${Math.max(11, best.size * 0.97 * state.winScale)}px`);
   }
 
   function fitWinner() {
