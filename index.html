@@ -19,6 +19,7 @@
   --red: #e5172f;
   --green: #16a34a;
   --ink: #140a4a;
+  --ws: 1; /* winner-screen text size, set by the A− / A+ buttons */
 }
 
 * { box-sizing: border-box; }
@@ -301,38 +302,60 @@ body.quick .prize-board { display: none; }
 }
 .bulk-box .check { margin: 8px 0 0; color: #e9d5ff; font-size: 13px; }
 
-.bulk-card { width: min(1100px, 100%); max-height: 94vh; overflow-y: auto; padding: 22px 24px; text-align: center; animation: popIn .5s cubic-bezier(.2, 1.4, .4, 1); }
-.bulk-kicker { font-family: 'Bungee', sans-serif; color: var(--cyan); font-size: clamp(14px, 2vw, 20px); letter-spacing: .08em; }
+/* Multi-winner screen: fills the screen; names sized by JS (--bf) to the space and count.
+   Sizes use vmin / px from the window size, so they stay big when the browser is zoomed out. */
+.bulk-card {
+  width: calc(100vw - 32px); height: calc(100vh - 32px); overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 2vmin 2.4vmin; text-align: center; animation: popIn .5s cubic-bezier(.2, 1.4, .4, 1);
+}
+.bulk-kicker { font-family: 'Bungee', sans-serif; color: var(--cyan); font-size: max(13px, calc(var(--ws) * 2.6vmin)); letter-spacing: .08em; }
 .bulk-card h2 {
-  font-family: 'Bungee', sans-serif; margin: 4px 0 16px;
-  font-size: clamp(26px, 4vw, 46px); color: var(--yellow);
+  font-family: 'Bungee', sans-serif; margin: .1em 0 .35em;
+  font-size: max(22px, calc(var(--ws) * 5.2vmin)); line-height: 1.05; color: var(--yellow);
   text-shadow: 0 3px 0 var(--orange), 0 6px 0 var(--red);
 }
 .bulk-list {
-  list-style: none; margin: 0; padding: 0; text-align: left;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px;
+  --bf: 28px; --cols: 2;
+  flex: 1; min-height: 0; overflow-y: auto;
+  list-style: none; margin: 0; padding: 6px; text-align: left;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: max(8px, 1.2vmin);
+  align-content: center;
 }
 .bulk-list li {
-  display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
-  background: #fff; color: var(--ink); border-radius: 14px; padding: 10px 12px;
-  border-left: 10px solid var(--pink); box-shadow: 0 4px 0 rgba(0, 0, 0, .3);
-  animation: popIn .4s cubic-bezier(.2, 1.4, .4, 1) both;
+  display: grid; grid-template-columns: auto 1fr auto; gap: .45em; align-items: center;
+  background: #fff; color: var(--ink); border-radius: .5em; padding: .35em .5em;
+  font-size: var(--bf);
+  border-left: .35em solid var(--pink); box-shadow: 0 4px 0 rgba(0, 0, 0, .3);
 }
 .bulk-list li:nth-child(4n+2) { border-left-color: var(--cyan); }
 .bulk-list li:nth-child(4n+3) { border-left-color: var(--orange); }
 .bulk-list li:nth-child(4n+4) { border-left-color: var(--green); }
-.bulk-list .num { font-family: 'Bungee', sans-serif; font-size: 22px; color: var(--red); }
-.bulk-list .who b { display: block; font-size: 19px; line-height: 1.15; overflow-wrap: anywhere; }
-.bulk-list .who small { font-family: system-ui, sans-serif; font-size: 12px; color: #6b5ca5; }
+.bulk-list .num { font-family: 'Bungee', sans-serif; font-size: 1.05em; color: var(--red); }
+.bulk-list .who { min-width: 0; }
+.bulk-list .who b { display: block; font-size: 1em; line-height: 1.1; overflow-wrap: anywhere; }
+.bulk-list .who small { display: block; font-family: system-ui, sans-serif; font-size: max(11px, .45em); color: #6b5ca5; }
 .bulk-list .who small i { font-style: normal; color: var(--red); }
 .bulk-list .redraw {
-  font-family: system-ui, sans-serif; font-size: 12px; font-weight: 700; cursor: pointer;
-  background: #fff7ed; color: #9a3412; border: 2px solid #fdba74; border-radius: 10px; padding: 5px 9px;
+  font-family: system-ui, sans-serif; font-size: max(11px, .38em); font-weight: 700; cursor: pointer;
+  background: #fff7ed; color: #9a3412; border: 2px solid #fdba74; border-radius: 10px; padding: .3em .6em;
 }
 .bulk-list .redraw:hover { background: var(--orange); color: #fff; }
-.bulk-list li.fresh { animation: popIn .5s cubic-bezier(.2, 1.6, .4, 1) both; outline: 4px solid var(--yellow); }
-.bulk-actions { margin-top: 10px; }
-.bulk-hint { font-family: system-ui, sans-serif; font-size: 13px; color: #e9d5ff; margin-top: 10px; }
+/* each winner flashes in one after another */
+.bulk-list li.reveal { animation: flashIn .7s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes flashIn {
+  0% { opacity: 0; transform: scale(.3); }
+  55% { opacity: 1; transform: scale(1.08); background: var(--yellow); box-shadow: 0 0 0 5px #fff, 0 0 40px 12px var(--yellow); }
+  100% { transform: scale(1); }
+}
+.bulk-list li.fresh { animation: flashIn .7s cubic-bezier(.2, 1.5, .4, 1) both; outline: 4px solid var(--yellow); }
+.bulk-actions { margin-top: 1vmin; }
+.bulk-actions .big-btn { font-size: max(15px, calc(var(--ws) * 2.4vmin)); margin-top: 6px; }
+.bulk-hint { font-family: system-ui, sans-serif; font-size: max(11px, calc(var(--ws) * 1.4vmin)); color: #e9d5ff; margin-top: .6vmin; }
+
+/* Text size buttons on the winner screens */
+.size-ctl { position: fixed; top: 12px; right: 12px; z-index: 5; display: flex; gap: 6px; }
+.size-ctl .small-btn { font-size: 15px; padding: 6px 12px; }
 .tag.forfeited { background: #ffedd5; color: #9a3412; }
 
 /* Quick Pick mode: same group → name spin, no prize */
@@ -351,7 +374,8 @@ body.quick .prize-tag { display: none; }
 }
 @keyframes fadeIn { from { opacity: 0; } }
 
-.burst-wrap { position: relative; width: min(94vw, 760px); aspect-ratio: 1; display: grid; place-items: center; }
+/* single-winner screen: as big as the window allows (no pixel cap), text in vmin × --ws */
+.burst-wrap { position: relative; width: min(calc(100vw - 32px), calc(100vh - 32px)); aspect-ratio: 1; display: grid; place-items: center; }
 .burst {
   position: absolute; inset: 6%;
   background: radial-gradient(circle, #fff7b0 0%, var(--yellow) 40%, var(--orange) 100%);
@@ -363,29 +387,29 @@ body.quick .prize-tag { display: none; }
   animation: rotate 22s linear infinite reverse;
 }
 .winner-card {
-  position: relative; z-index: 2; width: 70%; text-align: center; color: var(--ink);
+  position: relative; z-index: 2; width: 76%; text-align: center; color: var(--ink);
   animation: popIn .6s cubic-bezier(.2, 1.6, .4, 1);
 }
 @keyframes popIn { from { transform: scale(.2) rotate(-12deg); opacity: 0; } }
-.w-kicker { font-family: 'Bungee', sans-serif; font-size: clamp(14px, 2.4vw, 22px); color: var(--red); letter-spacing: .06em; }
+.w-kicker { font-family: 'Bungee', sans-serif; font-size: max(14px, calc(var(--ws) * 3.4vmin)); color: var(--red); letter-spacing: .06em; }
 .w-group {
-  display: inline-block; margin: 8px 0;
-  font-family: 'Bungee', sans-serif; font-size: clamp(13px, 2vw, 18px);
-  background: var(--navy); color: var(--cyan); padding: 4px 16px; border-radius: 999px;
+  display: inline-block; margin: .4em 0;
+  font-family: 'Bungee', sans-serif; font-size: max(13px, calc(var(--ws) * 2.8vmin));
+  background: var(--navy); color: var(--cyan); padding: .2em .8em; border-radius: 999px;
 }
 .w-name {
   font-family: 'Bungee', sans-serif;
-  font-size: clamp(30px, 6.5vw, 66px); line-height: 1.02;
-  background: #fff; border: 5px solid var(--red); border-radius: 16px;
-  padding: 10px 14px; margin: 6px auto;
+  font-size: max(26px, calc(var(--ws) * 8.5vmin)); line-height: 1.02;
+  background: #fff; border: max(4px, .7vmin) solid var(--red); border-radius: 16px;
+  padding: .18em .3em; margin: .1em auto;
   transform: rotate(-2deg);
   box-shadow: 0 8px 0 rgba(0, 0, 0, .25);
   overflow-wrap: anywhere;
 }
-.w-prize { font-size: clamp(14px, 2.2vw, 20px); margin-top: 8px; min-height: 1em; }
-.w-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 4px; }
-.w-actions .big-btn { font-size: clamp(14px, 1.8vw, 20px); padding: 10px 18px; }
-.hint { font-family: system-ui, sans-serif; font-size: 12px; margin-top: 12px; color: #4c1d95; font-weight: 600; }
+.w-prize { font-size: max(14px, calc(var(--ws) * 3vmin)); margin-top: .4em; min-height: 1em; }
+.w-actions { display: flex; flex-wrap: wrap; gap: 1.2vmin; justify-content: center; margin-top: .4vmin; }
+.w-actions .big-btn { font-size: max(13px, calc(var(--ws) * 2.1vmin)); padding: .55em 1em; }
+.hint { font-family: system-ui, sans-serif; font-size: max(11px, calc(var(--ws) * 1.4vmin)); margin-top: 1.2vmin; color: #4c1d95; font-weight: 600; }
 
 .setup-card { width: min(720px, 100%); max-height: 92vh; overflow-y: auto; padding: 20px 22px; }
 .setup-card h2 { margin: 0 0 6px; font-family: 'Bungee', sans-serif; color: var(--yellow); }
@@ -415,6 +439,18 @@ body.quick .prize-tag { display: none; }
 .mode-switch.small .mode-btn { font-size: 13px; }
 
 .instant-btn { margin-top: 0; width: 100%; }
+
+/* ---------- Hidden control panels: wheels take the whole stage ---------- */
+.panel-dock { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; gap: 8px; }
+.panel-dock .small-btn { font-size: 15px; padding: 9px 14px; box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
+body.panels-hidden .center-col { display: none; }
+body.panels-hidden .stage { grid-template-columns: 1fr 1fr; max-width: none; }
+body.panels-hidden.direct .stage { grid-template-columns: 1fr; }
+body.panels-hidden .wheel-wrap,
+body.panels-hidden.direct .name-panel .wheel-wrap { max-width: min(100%, calc(100vh - 260px)); }
+@media (max-width: 1050px) {
+  body.panels-hidden .stage { grid-template-columns: 1fr; }
+}
 
 /* ---------- Guided tour ---------- */
 .tour { position: fixed; inset: 0; z-index: 80; }
@@ -604,6 +640,7 @@ body.family.party .bulb { animation-duration: .4s; }
       <div class="toolbar">
         <button id="resetRaffle" class="small-btn yellow">↺ Reset for Raffle</button>
         <button id="openSetup" class="small-btn">⚙ Names &amp; Groups</button>
+        <button id="panelsBtn" class="small-btn" title="Hide these panels so the wheels fill the screen (key: H)">◧ Hide panels</button>
         <button id="helpBtn" class="small-btn">❓ How to use</button>
         <button id="themeBtn" class="small-btn">🎨 Theme</button>
         <button id="muteBtn" class="small-btn">🔊 Sound</button>
@@ -620,8 +657,19 @@ body.family.party .bulb { animation-duration: .4s; }
     </section>
   </main>
 
+  <!-- shown only while the panels are hidden -->
+  <div class="panel-dock" id="panelDock" hidden>
+    <button id="dockInstant" class="small-btn" title="Skip the spinning (key: I)">⚡ Instant</button>
+    <button id="dockShow" class="small-btn yellow" title="Show the panels again (key: H)">☰ Show panels</button>
+  </div>
+
   <!-- WINNER MODAL -->
   <div class="overlay" id="winnerModal" hidden>
+    <div class="size-ctl" role="group" aria-label="Text size">
+      <button class="small-btn" data-size="-1" title="Smaller text (key: −)">A−</button>
+      <button class="small-btn" data-size="0" title="Back to normal size (key: 0)">Fit</button>
+      <button class="small-btn" data-size="1" title="Bigger text (key: +)">A+</button>
+    </div>
     <div class="burst-wrap">
       <div class="burst b2"></div>
       <div class="burst"></div>
@@ -642,6 +690,11 @@ body.family.party .bulb { animation-duration: .4s; }
 
   <!-- BULK RESULTS MODAL -->
   <div class="overlay" id="bulkModal" hidden>
+    <div class="size-ctl" role="group" aria-label="Text size">
+      <button class="small-btn" data-size="-1" title="Smaller text (key: −)">A−</button>
+      <button class="small-btn" data-size="0" title="Fit everyone on screen (key: 0)">Fit</button>
+      <button class="small-btn" data-size="1" title="Bigger text (key: +)">A+</button>
+    </div>
     <div class="panel bulk-card">
       <div class="bulk-kicker" id="bulkKicker">CONGRATULATIONS TO OUR WINNERS!</div>
       <h2 id="bulkTitle"></h2>
@@ -796,6 +849,8 @@ body.family.party .bulb { animation-duration: .4s; }
   if (state.theme !== 'family') state.theme = 'christmas';
   state.direct = !!state.direct;
   if (typeof state.groupBySize !== 'boolean') state.groupBySize = true;
+  if (typeof state.winScale !== 'number' || !(state.winScale > 0)) state.winScale = 1;
+  state.panelsHidden = !!state.panelsHidden;
   const speedFactor = () => SPEEDS[state.speed][1];
 
   let selectedGroups = []; // indices into state.pool picked by the group wheel
@@ -1203,8 +1258,9 @@ body.family.party .bulb { animation-duration: .4s; }
     g.disabled = busy || !groupWheel.items.length;
     if (bulkRun && !bulkRun.finished) {
       // during a bulk draw the second button becomes STOP
-      n.textContent = bulkRun.stop ? 'STOPPING…' : 'STOP DRAW';
-      n.disabled = bulkRun.stop;
+      // during a multi-name draw the button skips the spin
+      n.textContent = 'SKIP SPIN ▶▶';
+      n.disabled = rushing;
     } else {
       n.textContent = cnt > 1 ? (quick ? `PICK ${cnt} NAMES` : `DRAW ${cnt} WINNERS`) : (quick ? 'SPIN FOR A NAME' : 'SPIN FOR WINNER');
       n.disabled = busy || (isDirect() ? !nameWheel.items.length : !selectedGroups.length);
@@ -1212,6 +1268,8 @@ body.family.party .bulb { animation-duration: .4s; }
     const ib = $('#instantBtn');
     ib.textContent = busy ? '⚡ SKIP TO RESULT' : '⚡ INSTANT DRAW';
     ib.disabled = busy ? (rushing || !!pendingWin || !!(bulkRun && bulkRun.finished)) : (isDirect() || selectedGroups.length ? n.disabled : g.disabled);
+    $('#dockInstant').disabled = ib.disabled;
+    $('#dockInstant').textContent = busy ? '⚡ Skip' : '⚡ Instant';
     g.classList.toggle('ready', !g.disabled && !selectedGroups.length);
     n.classList.toggle('ready', !n.disabled && !bulkRun);
     document.body.classList.toggle('party', busy);
@@ -1343,6 +1401,7 @@ body.family.party .bulb { animation-duration: .4s; }
     $('#wName').textContent = w.name;
     $('#wPrize').textContent = w.prize ? `🎁 ${w.prize}` : '';
     $('#winnerModal').hidden = false;
+    fitWinner();
     sfx.fanfare();
     confetti();
   }
@@ -1449,33 +1508,22 @@ body.family.party .bulb { animation-duration: .4s; }
     bulkRun = { n, results: [], prize: fromPrize ? opts.prize : quick ? '' : state.prize.trim(), quick, stop: false, finished: false, groups };
     updateButtons();
 
-    for (let i = 0; i < n && !bulkRun.stop; i++) {
-      const p = groups ? pickFrom(groups) : pickPerson();
+    // ONE spin for the whole draw: the name wheel shows everyone who can win
+    // and lands on the first winner; the rest are drawn at once and flash in.
+    const first = groups ? pickFrom(groups) : pickPerson();
+    if (first && !rushing) {
+      selectedGroups = groups ? groups.slice() : isDirect() ? [] : activeGroups().map((x) => x.i);
+      refreshNameWheel();
+      const what = `${n} ${quick ? 'NAME' : 'WINNER'}${n === 1 ? '' : 'S'}`;
+      setAnnounce(`DRAWING ${what}`, 'Here we go…', groups ? groupsLabel(groups) : bulkRun.prize);
+      await nameWheel.spin(nameIndexOf(first));
+      sfx.ding();
+      await sleep(500);
+    }
+    for (let i = 0; i < n; i++) {
+      const p = i === 0 ? first : groups ? pickFrom(groups) : pickPerson();
       if (!p) break;
-      const instant = rushing;
-      if (!instant && (groups || isDirect())) {
-        selectedGroups = groups ? groups.slice() : [];
-        refreshNameWheel();
-        setAnnounce(`DRAW ${i + 1} OF ${n}`, 'Who will it be?', groups ? groupsLabel(groups) : '');
-        await nameWheel.spin(nameIndexOf(p), 0.6);
-      } else if (!instant) {
-        selectedGroups = [];
-        refreshGroupWheel();
-        refreshNameWheel();
-        setAnnounce(`DRAW ${i + 1} OF ${n}`, 'Picking a group…');
-        await groupWheel.spin(groupWheel.items.findIndex((it) => it.ref === p.gi), 0.6);
-        sfx.ding();
-        selectedGroups = [p.gi];
-        refreshNameWheel();
-        await nameWheel.spin(nameIndexOf(p), 0.6);
-      }
-      const entry = takePerson(p, bulkRun.prize, quick);
-      bulkRun.results.push(entry);
-      if (!instant) {
-        setAnnounce(`${quick ? 'NAME' : 'WINNER'} ${i + 1} OF ${n}`, entry.name, entry.group, true);
-        tone(1047, 0.25, 'triangle', 0.12);
-        await sleep(1100);
-      }
+      bulkRun.results.push(takePerson(p, bulkRun.prize, quick));
     }
 
     bulkRun.finished = true;
@@ -1494,18 +1542,86 @@ body.family.party .bulb { animation-duration: .4s; }
     const r = bulkRun;
     $('#bulkKicker').textContent = r.quick ? 'HERE ARE THE NAMES!' : 'CONGRATULATIONS TO OUR WINNERS!';
     $('#bulkTitle').textContent = r.prize ? `${r.prize} — ${r.results.length} winner${r.results.length === 1 ? '' : 's'}` : `${r.results.length} ${r.quick ? 'name' : 'winner'}${r.results.length === 1 ? '' : 's'}`;
+    // winners flash in one after another (all within ~4 s, however many there are)
+    const step = Math.min(450, 4000 / Math.max(1, r.results.length));
     $('#bulkList').innerHTML = r.results.map((w, i) => `
-      <li class="${w.fresh ? 'fresh' : animate ? '' : 'still'}" style="animation-delay:${animate && !w.fresh ? i * 60 : 0}ms">
+      <li class="${w.fresh ? 'fresh' : animate ? 'reveal' : ''}" style="animation-delay:${animate && !w.fresh ? Math.round(i * step) : 0}ms">
         <span class="num">${i + 1}</span>
         <span class="who"><b>${esc(w.name)}</b><small>${esc(w.group)}${w.replaces ? ` · <i>replaces ${esc(w.replaces)}</i>` : ''}</small></span>
         <button class="redraw" data-redraw="${i}" title="Winner absent: forfeit and draw a replacement">↻ Redraw</button>
       </li>`).join('');
+    if (animate) r.results.forEach((w, i) => setTimeout(() => tone(880 + (i % 5) * 110, 0.12, 'triangle', 0.09), i * step + 300));
     r.results.forEach((w) => { delete w.fresh; });
+    fitBulk();
   }
 
   function showBulk() {
-    renderBulk(true);
     $('#bulkModal').hidden = false;
+    renderBulk(true);
+  }
+
+  // ---------- Winner screens fit the window ----------
+  // Sizes come from the window size, so names stay big when the browser is zoomed out.
+  // A− / A+ (or − / + keys) scale everything; Fit goes back to the automatic size.
+  function fitBulk() {
+    const list = $('#bulkList');
+    if ($('#bulkModal').hidden || !list.children.length) return;
+    const n = list.children.length;
+    const W = list.clientWidth - 12, H = list.clientHeight - 12, gap = 10;
+    // try 1–6 columns and keep the one that allows the biggest names
+    let best = { cols: 1, size: 12 };
+    for (let cols = 1; cols <= Math.min(n, 6); cols++) {
+      const rows = Math.ceil(n / cols);
+      const cellW = (W - (cols - 1) * gap) / cols, cellH = (H - (rows - 1) * gap) / rows;
+      const size = Math.min(cellH / 2.9, cellW / 13);
+      if (size > best.size) best = { cols, size };
+    }
+    let size = Math.min(best.size, 110);
+    list.style.setProperty('--cols', best.cols);
+    list.style.setProperty('--bf', `${size}px`);
+    // long names may wrap: shrink until everyone fits on screen
+    for (let g = 0; g < 40 && list.scrollHeight > list.clientHeight + 2 && size > 12; g++) {
+      size *= 0.93;
+      list.style.setProperty('--bf', `${size}px`);
+    }
+    // then apply the A− / A+ setting (bigger may scroll; that's the host's choice)
+    list.style.setProperty('--bf', `${Math.max(11, size * state.winScale)}px`);
+  }
+
+  function fitWinner() {
+    if ($('#winnerModal').hidden) return;
+    const name = $('#wName'), card = document.querySelector('.winner-card'), wrap = document.querySelector('.burst-wrap');
+    name.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(name).fontSize);
+    for (let g = 0; g < 60 && card.offsetHeight > wrap.clientHeight * 0.86 && size > 16; g++) {
+      size *= 0.94;
+      name.style.fontSize = `${size}px`;
+    }
+  }
+
+  function applyWinScale() {
+    document.documentElement.style.setProperty('--ws', state.winScale);
+    fitWinner();
+    fitBulk();
+  }
+  function setWinScale(dir) {
+    state.winScale = dir === 0 ? 1 : Math.round(Math.max(0.6, Math.min(2.5, state.winScale + dir * 0.15)) * 100) / 100;
+    save();
+    applyWinScale();
+    toast(`Winner text size: ${Math.round(state.winScale * 100)}%`);
+  }
+
+  // ---------- Hide / show the control panels ----------
+  function applyPanels() {
+    const hidden = !!state.panelsHidden;
+    document.body.classList.toggle('panels-hidden', hidden);
+    $('#panelDock').hidden = !hidden;
+    placeBulbs();
+  }
+  function togglePanels() {
+    state.panelsHidden = !state.panelsHidden;
+    save();
+    applyPanels();
   }
 
   function redrawBulk(i) {
@@ -1594,6 +1710,7 @@ body.family.party .bulb { animation-duration: .4s; }
       $('#btnRemoveGroup').hidden = true;
       document.querySelector('#winnerModal .hint').textContent = 'Confirm = they take the prize (off the wheel) · Redraw = absent, forfeit and spin again  |  keys: R / K';
       $('#winnerModal').hidden = false;
+      fitWinner();
       sfx.fanfare();
       confetti();
       setTimeout(confetti, 700);
@@ -1850,10 +1967,18 @@ body.family.party .bulb { animation-duration: .4s; }
   // ---------- Events ----------
   $('#spinGroup').addEventListener('click', spinForGroup);
   $('#spinName').addEventListener('click', () => {
-    if (bulkRun && !bulkRun.finished) { bulkRun.stop = true; updateButtons(); return; }
+    if (bulkRun && !bulkRun.finished) { rush(); return; }
     spinForName();
   });
   $('#instantBtn').addEventListener('click', instantDraw);
+  $('#dockInstant').addEventListener('click', instantDraw);
+  $('#panelsBtn').addEventListener('click', togglePanels);
+  $('#dockShow').addEventListener('click', togglePanels);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-size]');
+    if (b) setWinScale(Number(b.dataset.size));
+  });
+  addEventListener('resize', () => { fitWinner(); fitBulk(); });
   $('#bulkDone').addEventListener('click', closeBulk);
   $('#bulkList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-redraw]');
@@ -1968,6 +2093,12 @@ body.family.party .bulb { animation-duration: .4s; }
       return;
     }
     if (e.target.matches('input, textarea')) return;
+    // text size on either winner screen: + / − / 0
+    if (!$('#winnerModal').hidden || !$('#bulkModal').hidden) {
+      if (e.key === '+' || e.key === '=') { setWinScale(1); return; }
+      if (e.key === '-' || e.key === '_') { setWinScale(-1); return; }
+      if (e.key === '0') { setWinScale(0); return; }
+    }
     if (!$('#winnerModal').hidden) {
       const key = e.key.toLowerCase();
       if (key === 'r') winnerAction('name');
@@ -1977,6 +2108,7 @@ body.family.party .bulb { animation-duration: .4s; }
     }
     if (!$('#bulkModal').hidden) return;
     if (!$('#setupModal').hidden) { if (e.key === 'Escape') $('#setupModal').hidden = true; return; }
+    if (e.key.toLowerCase() === 'h') { togglePanels(); return; }
     if (e.code === 'Space' || e.key === 'Enter') {
       e.preventDefault();
       nextStep();
@@ -2013,6 +2145,8 @@ body.family.party .bulb { animation-duration: .4s; }
   applySpeed();
   applyTheme();
   applyMode();
+  applyPanels();
+  document.documentElement.style.setProperty('--ws', state.winScale);
   placeBulbs();
   (document.fonts?.ready || Promise.resolve()).then(placeBulbs);
   requestAnimationFrame(loop);
