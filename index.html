@@ -442,6 +442,11 @@ body.quick .prize-tag { display: none; }
 
 .instant-btn { margin-top: 0; width: 100%; }
 
+/* ---------- Cheer meter swap ---------- */
+.meter-view { position: fixed; inset: 0; z-index: 75; background: #0b1a3a; }
+.meter-view iframe { width: 100%; height: 100%; border: 0; display: block; }
+.meter-view #meterBack { position: fixed; left: 14px; bottom: 14px; z-index: 76; font-size: max(14px, 1.8vmin); padding: .55em .9em; box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
+
 /* ---------- Hidden control panels: wheels take the whole stage ---------- */
 .panel-dock { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; gap: 8px; }
 .panel-dock .small-btn { font-size: max(14px, 1.8vmin); padding: .55em .9em; box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
@@ -642,6 +647,7 @@ body.family.party .bulb { animation-duration: .4s; }
       <div class="toolbar">
         <button id="resetRaffle" class="small-btn yellow">↺ Reset for Raffle</button>
         <button id="openSetup" class="small-btn">⚙ Names &amp; Groups</button>
+        <button id="meterBtn" class="small-btn" title="Swap to the cheers &amp; yells noise meter (key: M)">📣 Cheer Meter</button>
         <button id="panelsBtn" class="small-btn" title="Hide these panels so the wheels fill the screen (key: H)">◧ Hide panels</button>
         <button id="helpBtn" class="small-btn">❓ How to use</button>
         <button id="themeBtn" class="small-btn">🎨 Theme</button>
@@ -658,6 +664,13 @@ body.family.party .bulb { animation-duration: .4s; }
       <button id="spinName" class="big-btn" disabled>SPIN FOR WINNER</button>
     </section>
   </main>
+
+  <!-- Cheer meter: its own page (Cheer-Meter.html, same folder) shown full screen on top.
+       It is loaded the first time and then only hidden, so its scores survive swapping back. -->
+  <div class="meter-view" id="meterView" hidden>
+    <iframe id="meterFrame" title="Cheers and yells noise meter" allow="microphone; autoplay"></iframe>
+    <button id="meterBack" class="small-btn yellow">🎡 Back to raffle</button>
+  </div>
 
   <!-- shown only while the panels are hidden -->
   <div class="panel-dock" id="panelDock" hidden>
@@ -1980,6 +1993,15 @@ body.family.party .bulb { animation-duration: .4s; }
   $('#instantBtn').addEventListener('click', instantDraw);
   $('#dockInstant').addEventListener('click', instantDraw);
   $('#panelsBtn').addEventListener('click', togglePanels);
+  // ---------- Swap to / from the cheer meter ----------
+  function showMeter(on) {
+    const f = $('#meterFrame');
+    if (on && !f.getAttribute('src')) f.setAttribute('src', 'Cheer-Meter.html');
+    $('#meterView').hidden = !on;
+    if (on) f.focus(); else $('#meterBtn').focus();
+  }
+  $('#meterBtn').addEventListener('click', () => showMeter(true));
+  $('#meterBack').addEventListener('click', () => showMeter(false));
   $('#dockShow').addEventListener('click', togglePanels);
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-size]');
@@ -2091,6 +2113,8 @@ body.family.party .bulb { animation-duration: .4s; }
   });
 
   document.addEventListener('keydown', (e) => {
+    // while the cheer meter is up, its own keys apply; the raffle's keys are off
+    if (!$('#meterView').hidden) return;
     if (!$('#tour').hidden) {
       if (e.key === 'Escape') endTour();
       else if (e.key === 'ArrowRight') showTour(tourIdx + 1, 1);
@@ -2116,6 +2140,7 @@ body.family.party .bulb { animation-duration: .4s; }
     if (!$('#bulkModal').hidden) return;
     if (!$('#setupModal').hidden) { if (e.key === 'Escape') $('#setupModal').hidden = true; return; }
     if (e.key.toLowerCase() === 'h') { togglePanels(); return; }
+    if (e.key.toLowerCase() === 'm' && !busy) { showMeter(true); return; }
     if (e.code === 'Space' || e.key === 'Enter') {
       e.preventDefault();
       nextStep();
